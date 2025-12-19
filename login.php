@@ -1,90 +1,118 @@
 <?php
-// Connect to the database using the settings in config.php
+/**
+ * STEP 1: Connect to the database.
+ * I DO NOT use session_start() here because your 'config.php' 
+ * already starts it on line 17.
+ */
 require 'config.php';
 
-// Check if the user has clicked the "Login" button
+// STEP 2: Process the login when the user clicks the button
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
     
-    // Take the username typed in the form and save it to a variable
+    // Get the login details from the form
     $username = $_POST['username'];
-    
-    // Take the password typed in the form and save it to a variable
     $password = $_POST['password'];
 
-    // Prepare a safe SQL command to look for this user in the Users table
-    $stmt = $pdo->prepare("SELECT * FROM Users WHERE username = :user");
-    
-    // Run the SQL command using the username provided
+    // STEP 3: Search for the user in the database
+    // We use the 'users' table name from your database schema
+    $stmt = $pdo->prepare("SELECT * FROM users WHERE username = :user");
     $stmt->execute(['user' => $username]);
-    
-    // Get the user's data from the database and store it in $user
     $user = $stmt->fetch();
 
-    // Check if the user exists and if their typed password matches the database
+    // STEP 4: Check if the user exists and the password is correct
     if ($user && $password == $user['password_hash']) {
         
-        // Save the unique User ID into the session memory
+        // Save user info into the active session
         $_SESSION['user_id'] = $user['user_id'];
-        
-        // Save the user's Role (Admin, Teacher, or Parent) into the session
         $_SESSION['role'] = $user['role'];
         
-        // Start checking the role to decide where to send the user
-        // If the user is an Admin, send them to the Class Management dashboard
-        if ($user['role'] == 'Admin') header("Location: admin_classes.php");
-        
-        // If the user is a Teacher, send them to the teacher's home page
-        elseif ($user['role'] == 'Teacher') header("Location: teacher_home.php");
-        
-        // For any other role (like Parent), send them to the parent home page
-        else header("Location: parent_home.php");
-        
-        // Stop the script from running any further after redirecting
+        // STEP 5: Redirect based on the 'role' column (Admin, Teacher, or Parent)
+        if ($user['role'] == 'Admin') {
+            // Sends Admins to the Class Management page
+            header("Location: admin_home.php"); 
+        } elseif ($user['role'] == 'Teacher') {
+            header("Location: teacher_home.php");
+        } else {
+            header("Location: parent_home.php");
+        }
         exit;
         
-    // If the username or password was wrong, do this instead
     } else {
-        
-        // Create an error message to show to the user
+        // If login fails, set an error message to show in the box
         $error = "Invalid credentials.";
     }
 }
 ?>
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="UTF-8">
     <title>St Alphonsus | Login</title>
-    
     <style>
-        /* Style the entire page background and center everything */
-        body { font-family: sans-serif; background: #2c3e50; display: flex; justify-content: center; align-items: center; height: 100vh; }
+        /* This CSS fixes the layout issues seen in your screenshot */
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background: #2c3e50; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            height: 100vh; 
+            margin: 0; 
+        }
         
-        /* Style the white login box with rounded corners */
-        .box { background: white; padding: 40px; border-radius: 10px; width: 300px; text-align: center; }
+        .box { 
+            background: white; 
+            padding: 40px; 
+            border-radius: 12px; 
+            width: 350px; 
+            text-align: center; 
+            box-shadow: 0 10px 25px rgba(0,0,0,0.4); 
+        }
+
+        h2 { margin-bottom: 25px; color: #333; }
         
-        /* Style the input fields to take full width and add spacing */
-        input { width: 100%; padding: 10px; margin: 10px 0; box-sizing: border-box; }
+        input { 
+            width: 100%; 
+            padding: 12px; 
+            margin: 10px 0; 
+            border: 1px solid #ddd; 
+            border-radius: 6px; 
+            box-sizing: border-box; 
+            background: #f8f9fa;
+        }
         
-        /* Style the blue login button */
-        button { width: 100%; padding: 10px; background: #3498db; color: white; border: none; cursor: pointer; border-radius: 5px; }
+        button { 
+            width: 100%; 
+            padding: 12px; 
+            background: #3498db; 
+            color: white; 
+            border: none; 
+            cursor: pointer; 
+            border-radius: 6px; 
+            font-weight: bold; 
+            margin-top: 10px;
+        }
+
+        button:hover { background: #2980b9; }
+        
+        .error-msg { color: #e74c3c; margin-bottom: 15px; font-size: 0.9rem; }
     </style>
 </head>
 <body>
+
     <div class="box">
-        
         <h2>School Portal</h2>
         
-        <?php if(isset($error)) echo "<p style='color:red'>$error</p>"; ?>
+        <?php if(isset($error)): ?>
+            <div class="error-msg"><?php echo $error; ?></div>
+        <?php endif; ?>
         
-        <form method="POST">
-            
-            <input type="text" name="username" placeholder="Username" required>
-            
+        <form method="POST" action="login.php">
+            <input type="text" name="username" placeholder="Username" required autocomplete="off">
             <input type="password" name="password" placeholder="Password" required>
-            
             <button type="submit">Login</button>
-            
         </form>
     </div>
+
 </body>
 </html>
